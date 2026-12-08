@@ -9,7 +9,7 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>tomcat</artifactId>
+    <artifactId>server</artifactId>
 
     <dependencies>
         <dependency>
