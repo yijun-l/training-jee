@@ -13,6 +13,8 @@ public class Server {
 
     public static void main(String[] args) throws Exception {
         urlMapping.put("/web", "io.github.yijunl.webapps.WebServlet");
+        urlMapping.put("/user", "io.github.yijunl.webapps.UserServlet");
+        urlMapping.put("/test", "io.github.yijunl.webapps.TestServlet");
 
         Scanner scanner = new Scanner(System.in);
 
