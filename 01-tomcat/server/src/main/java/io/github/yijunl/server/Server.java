@@ -4,7 +4,12 @@ import io.github.yijunl.spec.Servlet;
 
 import java.util.Map;
 import java.util.HashMap;
-import java.util.Scanner;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
 
 public class Server {
 
@@ -16,31 +21,48 @@ public class Server {
         urlMapping.put("/user", "io.github.yijunl.webapps.UserServlet");
         urlMapping.put("/test", "io.github.yijunl.webapps.TestServlet");
 
-        Scanner scanner = new Scanner(System.in);
 
-        while (true) {
-            System.out.print("enter url: ");
-            String url = scanner.nextLine();
+        try (ServerSocket ss = new ServerSocket(8999)) {
+            while (true) {
+                Socket cs = ss.accept();
+                try (cs; BufferedReader in = new BufferedReader(new InputStreamReader(cs.getInputStream())); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(cs.getOutputStream()));) {
+                    while (true) {
+                        out.write("enter url: ");
+                        out.flush();
 
-            if (url.equals("exit")) break;
+                        String url = in.readLine();
 
-            String targetClass = urlMapping.get(url);
+                        if (url == null || "exit".equals(url)) {
+                            out.write("Disconnect\n");
+                            out.flush();
+                            break;
+                        }
 
-            if (targetClass == null) {
-                System.out.println("404 Not Found.");
-                continue;
+                        String targetClass = urlMapping.get(url);
+
+                        if (targetClass == null) {
+                            out.write("404 Not Found.\n");
+                            out.flush();
+                            continue;
+                        }
+
+                        Servlet servlet = servletCache.get(targetClass);
+
+                        if (servlet == null) {
+                            Class<?> clazz = Class.forName(targetClass);
+                            servlet = (Servlet) clazz.getDeclaredConstructor().newInstance();
+                            out.write(targetClass + "first created\n");
+                            out.flush();
+                            servletCache.put(targetClass, servlet);
+                        }
+
+                        servlet.service();
+                    }
+                }
             }
 
-            Servlet servlet = servletCache.get(targetClass);
-
-            if (servlet == null) {
-                Class<?> clazz = Class.forName(targetClass);
-                servlet = (Servlet) clazz.getDeclaredConstructor().newInstance();
-                System.out.println(targetClass + "first created");
-                servletCache.put(targetClass, servlet);
-            }
-
-            servlet.service();
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
     }
