@@ -1,5 +1,6 @@
 # Custom
 .idea/
+*.iml
 
 # Compiled class file
 *.class
