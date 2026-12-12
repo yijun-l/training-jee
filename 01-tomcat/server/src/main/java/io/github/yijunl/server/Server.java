@@ -1,6 +1,6 @@
 package io.github.yijunl.server;
 
-import io.github.yijunl.spec.Servlet;
+import io.github.yijunl.spec.HttpServlet;
 
 import java.util.Map;
 import java.net.ServerSocket;
@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 public class Server {
 
     private final static Map<String, String> urlMapping = new ConcurrentHashMap<>();
-    private final static Map<String, Servlet> servletCache = new ConcurrentHashMap<>();
+    private final static Map<String, HttpServlet> servletCache = new ConcurrentHashMap<>();
     private final static int PORT = 8999;
     private final static int threadPoolSize = 10;
     private static int threadPoolCount = 0;
@@ -68,17 +68,17 @@ public class Server {
                     continue;
                 }
 
-                Servlet servlet = servletCache.get(targetClass);
+                HttpServlet servlet = servletCache.get(targetClass);
 
                 if (servlet == null) {
                     Class<?> clazz = Class.forName(targetClass);
-                    servlet = (Servlet) clazz.getDeclaredConstructor().newInstance();
+                    servlet = (HttpServlet) clazz.getDeclaredConstructor().newInstance();
                     out.write(targetClass + "first created\n");
                     out.flush();
                     servletCache.put(targetClass, servlet);
                 }
 
-                servlet.service();
+                servlet.service(out);
             }
         } catch (Exception e) {
             e.printStackTrace();
