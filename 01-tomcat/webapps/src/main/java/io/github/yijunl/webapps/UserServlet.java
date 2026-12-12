@@ -1,10 +1,9 @@
 package io.github.yijunl.webapps;
 
-import io.github.yijunl.spec.Servlet;
+import io.github.yijunl.spec.HttpServlet;
 
-public class UserServlet implements Servlet {
-    @Override
-    public void service() {
-        System.out.println("User Servlet");
+public class UserServlet extends HttpServlet {
+    public UserServlet() {
+        super("User Servlet");
     }
 }
