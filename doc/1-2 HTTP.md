@@ -138,3 +138,15 @@ Response headers describe the response and how the client should handle it.
 | Connection | Controls connection-related behavior in HTTP/1.x. |
 
 The response body contains the returned data, such as HTML, JSON, images, or other content.
+
+### HTTP in Wireshark
+
+Below are the captured HTTP request and response packets when accessing the **GitLab server (Server)** via **Chrome (Client)**:
+
+1. **HTTP Request:** The client sends an HTTP `GET` request to `http://192.168.65.29/`:
+
+    <img src="img/1-2-http_request.png" alt="http_request" width="1000">
+
+2. **HTTP Response:** The server replies with `302 Found`, redirecting the client to the sign-in page (`http://192.168.65.29/users/sign_in`):
+
+    <img src="img/1-2-http_response.png" alt="http_response" width="1000">
