@@ -1,6 +1,7 @@
 package io.github.yijunl.server;
 
 import io.github.yijunl.spec.HttpRequest;
+import io.github.yijunl.spec.HttpResponse;
 import io.github.yijunl.spec.HttpServlet;
 
 import java.io.*;
@@ -40,9 +41,8 @@ public class Server {
 
     private static void handleRequest(Socket cs) {
         try (cs;
-//             BufferedReader in = new BufferedReader(new InputStreamReader(cs.getInputStream()));
              InputStream in = cs.getInputStream();
-             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(cs.getOutputStream()));
+             OutputStream out = cs.getOutputStream();
         ) {
             System.out.println(cs.getInetAddress().getHostAddress() + ":" + cs.getPort() + " Connected, threadPool " + threadPoolCount + "/" + threadPoolSize);
             while (true) {
@@ -51,12 +51,10 @@ public class Server {
                     break;
                 }
                 System.out.println(req.getHeaders());
-                out.write("HTTP/1.1 200 OK\r\n");
-                out.write("Content-Type: text/plain; charset=UTF-8\r\n");
-                out.write("Content-Length: 2\r\n");
-                out.write("\r\n");
-                out.write("OK");
-                out.flush();
+                HttpResponse resp = new HttpResponse(out);
+                resp.write("<h1>" + req.getPath() + "</h1>");
+                resp.finish();
+
 //                out.write("enter url: ");
 //                out.flush();
 //
