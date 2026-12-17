@@ -47,46 +47,36 @@ public class Server {
             System.out.println(cs.getInetAddress().getHostAddress() + ":" + cs.getPort() + " Connected, threadPool " + threadPoolCount + "/" + threadPoolSize);
             while (true) {
                 HttpRequest req = HttpRequest.parse(in);
+                HttpResponse resp = new HttpResponse(out);
                 if (req == null){
                     break;
                 }
-                System.out.println(req.getHeaders());
-                HttpResponse resp = new HttpResponse(out);
-                resp.write("<h1>" + req.getPath() + "</h1>");
-                resp.finish();
 
-//                out.write("enter url: ");
-//                out.flush();
-//
-//                String url = in.readLine();
-//
-//                if (url == null || "exit".equals(url)) {
-//                    threadPoolCount--;
-//                    System.out.println(cs.getInetAddress().getHostAddress() + ":" + cs.getPort() + " Disconnected, threadPool " + threadPoolCount + "/" + threadPoolSize);
-//                    out.write("Disconnect\n");
-//                    out.flush();
-//                    break;
-//                }
-//
-//                String targetClass = urlMapping.get(url);
-//
-//                if (targetClass == null) {
-//                    out.write("404 Not Found.\n");
-//                    out.flush();
-//                    continue;
-//                }
-//
-//                HttpServlet servlet = servletCache.get(targetClass);
-//
-//                if (servlet == null) {
-//                    Class<?> clazz = Class.forName(targetClass);
-//                    servlet = (HttpServlet) clazz.getDeclaredConstructor().newInstance();
-//                    out.write(targetClass + "first created\n");
-//                    out.flush();
-//                    servletCache.put(targetClass, servlet);
-//                }
-//
-//                servlet.service(out);
+                String url = req.getPath();
+
+                if (url == null){
+                    break;
+                }
+
+                String targetClass = urlMapping.get(url);
+
+                if (targetClass == null){
+                    resp.setStatus("404 Not Found");
+                    resp.write("<h1>" + req.getPath() + " Not Found</h1>");
+                    resp.finish();
+                    continue;
+                }
+
+                HttpServlet servlet = servletCache.get(targetClass);
+
+                if (servlet == null){
+                    Class<?> clazz = Class.forName(targetClass);
+                    servlet = (HttpServlet) clazz.getDeclaredConstructor().newInstance();
+                    servletCache.put(targetClass, servlet);
+                }
+
+                servlet.service(req, resp);
+                resp.finish();
             }
         } catch (Exception e) {
             e.printStackTrace();
