@@ -1,88 +1,57 @@
 package io.github.yijunl.server;
 
+import io.github.yijunl.server.connector.Connector;
 import io.github.yijunl.spec.HttpRequest;
 import io.github.yijunl.spec.HttpResponse;
 import io.github.yijunl.spec.HttpServlet;
 
-import java.io.*;
 import java.util.Map;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class Server {
 
-    private final static Map<String, String> urlMapping = new ConcurrentHashMap<>();
-    private final static Map<String, HttpServlet> servletCache = new ConcurrentHashMap<>();
-    private final static int PORT = 8999;
-    private final static int threadPoolSize = 10;
-    private static int threadPoolCount = 0;
+    private static final Map<String, String> urlMapping = new ConcurrentHashMap<>();
+    private static final Map<String, HttpServlet> servletCache = new ConcurrentHashMap<>();
+    private static final int PORT = 8999;
+    private static final int THREAD_POOL_SIZE = 10;
 
 
     public static void main(String[] args) throws Exception {
+        System.out.println("Server starting...");
         urlMapping.put("/web", "io.github.yijunl.webapps.WebServlet");
         urlMapping.put("/user", "io.github.yijunl.webapps.UserServlet");
         urlMapping.put("/test", "io.github.yijunl.webapps.TestServlet");
 
-        ExecutorService threadPool = Executors.newFixedThreadPool(threadPoolSize);
-
-        try (ServerSocket ss = new ServerSocket(PORT)) {
-            while (true) {
-                Socket cs = ss.accept();
-                threadPoolCount++;
-                threadPool.submit(() -> handleRequest(cs));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        Connector connector = new Connector(PORT, THREAD_POOL_SIZE, Server::dispatch);
+        connector.start();
     }
 
-    private static void handleRequest(Socket cs) {
-        try (cs;
-             InputStream in = cs.getInputStream();
-             OutputStream out = cs.getOutputStream();
-        ) {
-            System.out.println(cs.getInetAddress().getHostAddress() + ":" + cs.getPort() + " Connected, threadPool " + threadPoolCount + "/" + threadPoolSize);
-            while (true) {
-                HttpRequest req = HttpRequest.parse(in);
-                HttpResponse resp = new HttpResponse(out);
-                if (req == null){
-                    break;
-                }
+    private static void dispatch(HttpRequest req, HttpResponse resp) throws Exception {
 
-                String url = req.getPath();
-
-                if (url == null){
-                    break;
-                }
-
-                String targetClass = urlMapping.get(url);
-
-                if (targetClass == null){
-                    resp.setStatus("404 Not Found");
-                    resp.write("<h1>" + req.getPath() + " Not Found</h1>");
-                    resp.finish();
-                    continue;
-                }
-
-                HttpServlet servlet = servletCache.get(targetClass);
-
-                if (servlet == null){
-                    Class<?> clazz = Class.forName(targetClass);
-                    servlet = (HttpServlet) clazz.getDeclaredConstructor().newInstance();
-                    servletCache.put(targetClass, servlet);
-                }
-
-                servlet.service(req, resp);
-                resp.finish();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            threadPoolCount--;
-            System.out.println(cs.getInetAddress().getHostAddress() + ":" + cs.getPort() + " Disconnected, threadPool " + threadPoolCount + "/" + threadPoolSize);
+        String url = req.getPath();
+        if (url == null){
+            return;
         }
+
+        String targetClass = urlMapping.get(url);
+
+        if (targetClass == null) {
+            resp.setStatus("404 Not Found");
+            resp.write("<h1>404 Not Found</h1>");
+            resp.finish();
+            return;
+        }
+
+        HttpServlet servlet = servletCache.get(targetClass);
+
+        if (servlet == null){
+            System.out.println("Loading servlet: " + targetClass);
+            Class<?> clazz = Class.forName(targetClass);
+            servlet = (HttpServlet) clazz.getDeclaredConstructor().newInstance();
+            servletCache.put(targetClass, servlet);
+        }
+
+        servlet.service(req, resp);
+        resp.finish();
     }
 }
