@@ -11,7 +11,7 @@
 
     <modules>
         <module>spec</module>
-        <module>tomcat</module>
+        <module>server</module>
         <module>webapps</module>
     </modules>
 
