@@ -11,12 +11,22 @@ public class Server {
     public static void main(String[] args) {
         System.out.println("Server starting...");
 
-        ServletContainer container = new ServletContainer();
-        container.registerServlet("/web", "io.github.yijunl.webapps.WebServlet");
-        container.registerServlet("/test", "io.github.yijunl.webapps.TestServlet");
-        container.registerServlet("/user", "io.github.yijunl.webapps.UserServlet");
+        ServletContainer app1 = new ServletContainer();
+        app1.registerServlet("/web", "io.github.yijunl.webapps.WebServlet");
+        app1.registerServlet("/user", "io.github.yijunl.webapps.UserServlet");
 
-        Connector connector = new Connector(PORT, THREAD_POOL_SIZE, container::dispatch);
+        ServletContainer app2 = new ServletContainer();
+        app2.registerServlet("/test", "io.github.yijunl.webapps.TestServlet");
+
+
+        Connector connector = new Connector(PORT, THREAD_POOL_SIZE, (req, resp)->{
+            String url = req.getPath();
+            if ("/test".equals(url)){
+                app2.dispatch(req, resp);
+            } else {
+                app1.dispatch(req, resp);
+            }
+        });
         connector.start();
     }
 

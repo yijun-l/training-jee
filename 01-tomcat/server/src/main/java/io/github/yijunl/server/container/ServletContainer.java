@@ -11,6 +11,7 @@ public class ServletContainer {
 
     private final Map<String, String> urlMapping = new ConcurrentHashMap<>();
     private final Map<String, HttpServlet> servletCache = new ConcurrentHashMap<>();
+    private final ApplicationContext context = new ApplicationContext();
 
     public void registerServlet(String url, String className){
         urlMapping.put(url, className);
@@ -40,6 +41,8 @@ public class ServletContainer {
             servlet = (HttpServlet) clazz.getDeclaredConstructor().newInstance();
             servletCache.put(targetClass, servlet);
         }
+
+        req.setServletContext(context);
 
         servlet.service(req, resp);
         resp.finish();
